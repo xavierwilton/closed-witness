@@ -143,6 +143,23 @@ r = self.query(pred, *pat, limit=CLOSED_LIMIT + 1)   # 原为 CLOSED_LIMIT
 10000 行），`+1` 会撞上限，探针会拿到 PARTIAL 而不是 `truncated`。届时判据要重新
 想，不能只调常量。
 
+### B4. 待办：`truncated` 现在是两种来源混成一个布尔量
+
+`evidence.probe` 里的 `truncated` 同时覆盖两类完全不同的截断：
+
+| 来源 | 含义 | 正确处置 |
+|---|---|---|
+| 答案数撞上限（`len(sols) >= limit`） | 答案确实多到列不完 | 改查询 / 分页 / 接受 UNKNOWN |
+| `node_budget` / `max_depth` 耗尽 | 探索被提前停止，再给资源可能就有答案 | 调大预算或深度重试 |
+
+两者都映射成 `truncated=True`，看到这个字段的人无从判断该调参数还是该改查询。
+现在还没混出事，是因为 `budget_hit` / `depth_hit` 是独立字段，能间接区分；但一旦
+引入外部数据源的行数上限（上面那条远期边界），就多出第三种来源，且和预算耗尽
+长得一样。
+
+修法是加一个 `truncation_source` 字段（`answer_limit` / `node_budget` / `max_depth` /
+`source_partial`），或至少在 `why` 里点明。**未做**，和远期边界一起做。
+
 ---
 
 ## C. 真实图谱分布：设 `closed` 声明用
@@ -192,6 +209,16 @@ r = self.query(pred, *pat, limit=CLOSED_LIMIT + 1)   # 原为 CLOSED_LIMIT
 `engine.py` 每次改都要更新倒数第二行 —— 这张表的用处就是「数字和代码是否同一版」
 一眼能看出来。哈希对不上，上面所有数字都不算数。commit 号会随 amend / rebase 变化，
 所以判据是哈希，不是 commit 号。
+
+**`nodes` 的预期值（CI / 下一轮对照用，出现在这里才能当基线）**：
+
+| 场景 | `nodes` | 备注 |
+|---|---|---|
+| 真实拓扑 T2（685 宽 hub，问缺失边） | **202** | B3 修完后由 201 位移而来 |
+| 恰好 `CLOSED_LIMIT` 条（200），判 `NO` | **201** | 答案 200 + 入口 1 |
+| 数据 201 条，判 `UNKNOWN` | **202** | 多取的一条也在计数里 |
+
+看到 202 不等于回归；这三个数是 B3 修完后的稳定基线。
 
 ---
 

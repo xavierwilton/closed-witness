@@ -82,16 +82,23 @@ check((r_empty.get("evidence") or {}).get("derived") == [], "证据里明确记�
 print()
 print("【三】对照臂：枚举没跑完时必须停在 UNKNOWN")
 print("-" * 74)
-print("构造 260 个直接上级，超过 CLOSED_LIMIT=200。这时候「没看到 zzz」不等于「不存在」。")
+print("构造 260 个直接上级，超过 CLOSED_LIMIT=200（探针实际要 201 条，仍然不够）。"
+      "这时候「没看到 zzz」不等于「不存在」。")
 big = [("张三", "x%03d" % i) for i in range(260)]
 E_big = engine.Engine({("汇报", 2): big}, R, closed={("汇报", 2): 0})
 r_big = E_big.negate("汇报", "张三", "zzz")
 probe = (r_big.get("evidence") or {}).get("probe") or {}
+# 探针取到多少条要真去数，不能按常量写死 —— 这个数随探针限额变
+# （B3 修完后限额是 CLOSED_LIMIT + 1，数据 260 条时取到 201 条）
+_q = E_big.query("汇报", "张三", "?_C1", limit=engine.CLOSED_LIMIT + 1)
+_got = len(_q.get("solutions") or [])
 print("   negate(汇报,张三,zzz) →", r_big["status"], "—", r_big.get("why", "")[:70])
-print("   探针：truncated=%s  取到 %d 条（上限 %d）"
-      % (probe.get("truncated"), 200 if probe.get("truncated") else -1, engine.CLOSED_LIMIT))
+print("   探针：truncated=%s  取到 %d 条（探针上限 %d，数据共 %d 条）"
+      % (probe.get("truncated"), _got, engine.CLOSED_LIMIT + 1, len(big)))
 check(r_big["status"] == "UNKNOWN", "截断时停在 UNKNOWN，没有拿残集判假")
 check(probe.get("truncated") is True, "探针自报 truncated=True —— 这条臂能看到「取证不完整」")
+check(_got == engine.CLOSED_LIMIT + 1,
+      "探针确实多要了一条（%d，不是 %d）" % (_got, engine.CLOSED_LIMIT))
 print()
 print("   这一臂是专门防 M001 的：如果把 truncated 检查去掉，这里会答 NO，")
 print("   而「zzz 不是张三的上级」这个结论其实没有任何依据 —— 剩下 60 条还没看。")
