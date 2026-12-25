@@ -1,0 +1,27 @@
+# 运行时产物，不随仓库走
+journal.tsv
+*.log
+
+# 手工快照：git 本身就是历史，.bak_ 是 git 出现之前的临时锚点
+*.bak_*
+engine_old.py
+# 唯一例外：逐字回归的基线快照，必须随仓库走，否则 verify_verbatim 跑不了
+!engine.py.bak_20261225c
+
+# 一次性探针（跑完即删，不该留痕）
+_t*.py
+_t*.log
+probe_*.log
+_probe.pl
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+.DS_Store

@@ -1,0 +1,13 @@
+id	kind	via	expr	expect	fp	note
+G1	门禁	query	上级链|甲区|?Y	FOUND	-	多跳递归链必须能推，否则门禁无效
+G2	门禁	query	所在省|甲区|?P	FOUND	-	派生谓词必须能推
+G3	门禁	negate	上级|甲区|甲市	IS_TRUE	-	本来就成立的必须认
+G4	门禁	negate	上级|甲区|乙市	NO	-	单值约束必须能证伪
+G5	门禁	syntax	甲区属于哪个省	FOUND	-	句法层整条链路必须通
+U1	缺事实·分层	refine	丁区|所在省|?P	RESOLVED	fact_gap	指称层应放行（带 rescued），证明断在事实层
+U2	类型外	refine	某大学|所在省|?P	UNKNOWN	refs_dropped_scope	只在类型事实里，不属于上级体系
+U3	指称不到	refine	丙市|所在省|?P	UNKNOWN	refs_dropped_absent	词条有候选，事实库无此对象
+U4	多候选冲突	syntax	戊区的直接上级是戊市吗	REFUSE_AMBIGUOUS	ambiguous	戊市指向两对象，一真一假
+U5	开放世界	negate	所在省|丁区|甲省	UNKNOWN	neg_unknown	推不出所在省，不许答成不是
+U6	多值不否定	negate	上级链|甲区|乙省	UNKNOWN	neg_unknown	上级链是多值谓词，无单值依据
+U7	缺事实·回答	syntax	丁区属于哪个省	UNKNOWN	-	最终回答必须停住，不能补出省名
