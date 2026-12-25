@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""一键总验收：22 个脚本 + 冻结闸门。
+"""一键总验收：全部验收脚本 + 冻结闸门。
 
 为什么要有这个文件
 ------------------
@@ -38,6 +38,7 @@ SCRIPTS = [
     "demo_syntax.py",
     "demo_negate.py",
     "demo_closed.py",
+    "demo_soundness.py",     # 预算 soundness 与诊断区分度：性质，不是覆盖率
     "demo_layers.py",
     "demo_fill.py",
     "demo_undefined.py",
