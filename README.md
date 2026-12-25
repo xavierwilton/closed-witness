@@ -96,7 +96,7 @@ Python 只负责把一次查询的原始观测机械抄成事实：
 python run_all.py
 ```
 
-30 项检查，退出码是唯一判据。任何一项不绿，整轮不许出结论。
+31 项检查，退出码是唯一判据。任何一项不绿，整轮不许出结论。
 
 单独看某一层：
 
@@ -105,6 +105,7 @@ python demo_identity.py    # 它念自己的身份，念不出来就说不知道
 python demo_why.py         # 六种「为什么不知道」
 python demo_org.py         # 多值、环、FOUND 与 NO 的不对称
 python demo_code.py        # 把程序结构形式化成事实
+python demo_soundness.py   # 预算耗尽时不撒谎 + 八类不知道能不能分开
 python checkup.py          # 数据体检：单值冲突、悬空谓词、声明写错
 ```
 
