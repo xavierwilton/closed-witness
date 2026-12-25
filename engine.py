@@ -272,6 +272,15 @@ class Engine:
         # L-024 就栽在这上面：忘挂 rules_geo.pl，所有 所在省 查询都变成 UNKNOWN，
         # 看着像纪律生效，实际是规则没进来。
         self.known = set(facts.keys()) | {(h[0], len(h[1])) for h, _ in rules}
+        # 大写开头的取值集合。只为一件事：认出「既像变量、又确实是实体」的写法。
+        #
+        # 构造一次，查询时 O(1) 命中。这个集合存在的理由见 _var_ambiguity()：
+        # 引擎用「首字母大写 = 变量」，而真实图谱的实体名恰好习惯大写开头，
+        # 两者撞在一起时引擎会静默地给出错答案。收集这份名单，是为了在撞上的
+        # 那一刻把它说出来，而不是让它安静地算完。
+        self.upper_literals = {v for rows in facts.values() for row in rows
+                               for v in row
+                               if isinstance(v, str) and v and v[0].isupper()}
         self.strict_pred = strict_pred   # True 时，未注册谓词直接抛异常而不是返回 UNKNOWN
         self._tag = 0
         # 求解成本计数器。给「重算成本」提供客观数字：
@@ -353,6 +362,32 @@ class Engine:
                         return True
         return False
 
+    def _var_ambiguity(self, args):
+        """参数里有没有「本来想当常量、却会被当成变量」的写法。
+
+        引擎用「首字母大写 = 变量」区分变量和常量（Prolog 的习惯）。中文没有
+        大小写，这条约定在中文数据上从没出过事；一接真实图谱就出事 —— DBpedia
+        和 Wikidata 的实体名恰好习惯大写开头，于是 Category:Chess 被当成变量，
+        匹配任意值。
+
+        这个坑最坏的地方不是算错，是不报错。实测过一次：200 条根本不存在的边
+        全部返回 IS_TRUE，没有一条异常。整个结果看上去非常正常，只是全错。
+
+        这里不改文法。改文法要重写所有规则、所有 demo 里的变量、以及全部查询
+        调用，而真正的问题从来不是「大写能当变量」，是「两种意思撞在一起时
+        没人吭声」。所以只做一件事：如果一个大写开头的参数**确实在事实库里
+        作为取值出现过**，它就有歧义，一律报出来，让调用方自己决定 ——
+        当常量就加 '_' 前缀，当变量就补 '?X'。
+
+        只有两种情况会命中：数据里真有这个大写取值，且有人在查询里这么写了。
+        """
+        hits = []
+        for a in args:
+            if (isinstance(a, str) and a and a[0].isupper()
+                    and a in self.upper_literals):
+                hits.append(a)
+        return hits
+
     def _check_sig(self, pred, args):
         """这个问题的前提成不成立。返回 None 表示没意见，否则返回一条结论。
 
@@ -369,6 +404,17 @@ class Engine:
         不是**这个问题错了**。把「我不知道它是什么」说成「它不能出现在这里」，
         就是又一次拿缺数据冒充否定 —— 本线一直在防的那类静默失效。
         """
+        # 歧义检查放在签名之前：签名只是「另加的检查」，关了签名也不能让
+        # 这种写法悄悄跑过去。两件事互不依赖。
+        amb = self._var_ambiguity(args)
+        if amb:
+            return {"status": "ILL_TYPED",
+                    "why": "「%s」有歧义：首字母大写会被当成变量（匹配任意值），"
+                           "但它又确实是库里的取值 —— 引擎不猜。"
+                           "当常量就加 '_' 前缀写成「_%s」，当变量就写「?%s」"
+                           % ("、".join(amb), amb[0], amb[0]),
+                    "evidence": {"var_ambiguous": list(amb),
+                                 "ill_typed": True}}
         sig = self.sig.get(pred)
         if not sig:
             return None

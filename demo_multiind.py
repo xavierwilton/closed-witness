@@ -45,7 +45,10 @@ check(engine.is_var("L0a") is True, "大写开头 L0a 被判为变量（已知�
 check(engine.is_var("l0a") is False, "小写开头 l0a 是常量")
 check(engine.is_var("甲区") is False, "中文对象名不受影响")
 
-# 实证：同一个谓词，常量位写成大写开头会变成「找任意主体」
+# 实证：同一个谓词，常量位写成大写开头会被当成「找任意主体」。
+# 这条坑以前是静默的：查询照常返回 IS_TRUE / 解，看不出任何异常。
+# 现在引擎在入口就拦下来（_var_ambiguity），因为「L0a」既是库里的取值、
+# 又长得像变量 —— 两种意思撞在一起时，引擎不替调用方猜。
 F = engine.load_facts("data/mi_facts.tsv")
 R = engine.load_rules("data/mi_rules.pl")
 E = engine.Engine(F, R)
@@ -58,8 +61,11 @@ print("   数据只有 1 行 ('汇报','L0a','L1a')，声明元数 2（行里多
 print("     查 汇报(L0a, ?Y)  ->", q_bad["status"], bad_sol)
 print("   数据 ('l0a','l1a')：")
 print("     查 汇报(l0a, ?Y)  ->", q_ok["status"], ok_sol)
-check(bad_sol is not None and any("L0a" in str(k) for s in bad_sol for k in s),
-      "大写常量的查询里，那个「常量」出现在解绑定的键上 —— 它被当成了变量")
+check(q_bad["status"] == "ILL_TYPED"
+      and q_bad.get("evidence", {}).get("var_ambiguous") == ["L0a"],
+      "「L0a」既是库里取值又像变量 -> ILL_TYPED + var_ambiguous（不再是静默当变量）")
+check(ok_sol is not None and len(ok_sol) == 1,
+      "同一份数据改成小写后正常命中 1 条 —— 拦的是歧义，不是大写")
 
 # ---------------------------------------------------------------- 节二
 print()
