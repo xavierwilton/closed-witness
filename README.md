@@ -154,12 +154,32 @@ python checkup.py          # 数据体检：单值冲突、悬空谓词、声明
 
 ---
 
-## 待验证的差异点
+## 相关工作
 
-文献把 `Partial Completeness Assumption` 当作规则挖掘时的置信度修正，
-本项目把它当运行时否定判据，并且加了「数完了吗」的检查。
-公开文献里我没找到同样严格的开源实现，但这不等于不存在。
-如果你知道，开 issue 告诉我。
+这个项目的三个核心机制，在理论上**都有名字，也都不是新的**。
+完整对照见 [docs/RELATED.md](docs/RELATED.md)。
+
+| 本项目里的东西 | 理论名字 | 起点 |
+|---|---|---|
+| `closed.tsv` 的每一行 | Local Closed World Assumption（LCWA） | Cortés-Calabuig et al., AAAI 2007 / KR 2008 |
+| `negate` 出 NO 的依据 | LCWA 下的最小不动点求值（PTIME） | 同上 |
+| `why_rules.pl` | why-not provenance | Lee, Ludäscher, Glavic, VLDB J. 2018（开源：IITDBGroup/PUG） |
+| 完整性假设本身 | Partial Completeness Assumption（PCA） | Galárraga et al., WWW 2013 |
+
+**该承认的**：这三件事都不是首创。SIGMOD 2015 那篇的 completeness pattern
+表达力比本项目的 `closed.tsv` 强得多（本项目只能固定某一位、通配其余位）；
+PUG 有完整的 why-not 实现。
+
+**可能仍然站得住的只有两条**：
+
+1. **截断即 UNKNOWN。** 文献里的完整性是逻辑声明，不涉及运行时预算；
+   本项目要求「真能数完」才敢说不是，数到一半就降级。
+2. **诊断分五层。** why-not 文献解释「哪个事实缺」，本项目区分
+   「哪一层机制缺」（谓词未注册 / 种类未登记 / 无约束 / 没跑完 / 真没有），
+   每层有不同修法。
+
+这两条是否真的没人做过，只说到这一步：在上述文献里没找到。
+不是断言，是检索结果。如果你知道反例，开 issue。
 
 ## 许可
 
