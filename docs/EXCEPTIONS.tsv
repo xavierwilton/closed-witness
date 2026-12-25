@@ -1,0 +1,4 @@
+ID	DATE	LOCATION	EXCEPTION	REASON	REVOKE_CONDITION	STATUS
+# 本文件只登记本项目（logic0 推理引擎线）的例外。
+# 原台账中另有 21 条属于另一条研究线（模型训练实验），与本仓库无关，未列入。
+EX-021	2026-12-26	logic0/kb/sources.tsv (manual_street_l016)	湖南路街道→鼓楼区 一条事实的来源未附原始链接，仍按 L2 入库	L-016 为区分同名「鼓楼区」需要街道一级隶属，民政部区划不含街道；事实本身可从南京市公开区划核对，但当时未留链接	找到江苏省或南京市的批复原文并登记为正式来源后撤销	OPEN
