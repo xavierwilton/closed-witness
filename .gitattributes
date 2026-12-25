@@ -1,0 +1,8 @@
+# 统一换行符为 LF。
+#
+# 这个项目的逐字回归（verify_verbatim.py）比对的是文件字节的 sha256，
+# 换行符一旦被平台转换（Windows 上 git 默认 core.autocrlf=true 会把 LF 转 CRLF），
+# 基线哈希就会失配，整轮验收红。
+#
+# 这条规则必须跟着仓库走，不能只靠每个人本地的 git config。
+* text=auto eol=lf
