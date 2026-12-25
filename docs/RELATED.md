@@ -150,7 +150,7 @@ benchmark，最好的结果也只是复现出一个略弱的数字，证明不�
 | 测项 | 结果 |
 |---|---|
 | T1 直接父类，真边 / 假边各 200 | 200/200 `IS_TRUE`、200/200 `NO` |
-| T2 685 宽 hub | `UNKNOWN`、`truncated=True`、`nodes=201` |
+| T2 685 宽 hub | `UNKNOWN`、`truncated=True`、`nodes=202` |
 | T3 环递归 / 自环 | `UNKNOWN`（`nodes=15`）/ `IS_TRUE` |
 | T4 9 层链，预算 5 / 24 | `UNKNOWN`（`nodes=25`）/ `NO` |
 | T5 同一 hub，预算 10 / 50 / 150 | `nodes` 精确 10 / 50 / 150，`truncated=False` |
@@ -159,9 +159,11 @@ T5 是后补的：T2 卡在 `CLOSED_LIMIT` 上，换一个更宽的 hub 就要�
 引擎级 `default_node_budget` 之后，同一处变成可以按场合调的旋钮，而不是一个
 碰巧够用的常量。
 
-**`nodes=201` 不是越界**：`nodes` 的计数口径是「入口一次 + 每答案一次」，
-`CLOSED_LIMIT=200` 卡的是答案数，所以 200 个答案对应 201 个节点。
-两套口径不能互相校验，对照表在 [MEASURED.md](MEASURED.md) B1。
+**`nodes=202` 不是越界**：`nodes` 的计数口径是「入口一次 + 每答案一次」，探针取
+`CLOSED_LIMIT + 1 = 201` 条是为了分清「刚好 200 条、已经穷尽」和「至少 201 条」，
+所以 201 个答案对应 202 个节点。多要的这 1 条，换来的正是「数据恰好 200 条时敢判 `NO`」
+—— 原来那个设定会把它误读成「还有更多」，白丢能力。两条配对断言在
+`demo_closed_boundary.py`，口径说明在 [MEASURED.md](MEASURED.md) B1 / B3。
 
 ### 二、五层诊断的区分度：通过
 

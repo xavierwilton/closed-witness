@@ -930,7 +930,11 @@ class Engine:
         if key in self.closed:
             k = self.closed[key]
             pat = [args[i] if i == k else ("?_C%d" % i) for i in range(len(args))]
-            r = self.query(pred, *pat, limit=CLOSED_LIMIT)
+            # 探针故意取 CLOSED_LIMIT + 1 条：要分清「刚好 200 条、已经穷尽」和
+            # 「至少 201 条、超出上限」。判据 len(sols) >= limit 落在 query 的形参 limit 上，
+            # 所以多要这一条就够，判据本身不用动 —— 改成 > 反而会漏判「恰好 limit 条但还有更多」。
+            # 代价：答案数 CLOSED_LIMIT 时 nodes 由 201 变 202（多取一条）。
+            r = self.query(pred, *pat, limit=CLOSED_LIMIT + 1)
             st = r["stats"]
             if st.get("budget_hit") or st.get("depth_hit") or st.get("truncated"):
                 return {"status": "UNKNOWN",

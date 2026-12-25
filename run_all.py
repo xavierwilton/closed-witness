@@ -40,6 +40,7 @@ SCRIPTS = [
     "demo_closed.py",
     "demo_soundness.py",     # 预算 soundness 与诊断区分度：性质，不是覆盖率
     "demo_budget_hard.py",   # 引擎级预算：软刹车焊成硬熔断 + 零侵入
+    "demo_closed_boundary.py",  # 恰好 CLOSED_LIMIT 条 vs 超一条：穷尽与截断的分界
     "demo_var_ambiguity.py", # 大写取值与变量写法撞车：从静默到 ILL_TYPED
     "demo_layers.py",
     "demo_fill.py",

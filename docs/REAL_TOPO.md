@@ -53,7 +53,7 @@ SELECT ?s ?o WHERE { ?s skos:broader ?o .
 |---|---|
 | T1 快照一致性：200 条真边 | `IS_TRUE` 200/200，零误报 |
 | T1 快照一致性：200 条假边 | `NO` 200/200，零误报 |
-| T2 hub（入度 685）上问缺失边 | `UNKNOWN`，探针 `truncated=True`，`nodes=201` |
+| T2 hub（入度 685）上问缺失边 | `UNKNOWN`，探针 `truncated=True`，`nodes=202` |
 | T3 环上递归闭包 | `UNKNOWN`，`depth_hit=True`，`nodes=15` |
 | T3 自环 | `IS_TRUE`（自环是真边，不是异常） |
 | T4 9 层链，预算 5 | `UNKNOWN`，`nodes=25` |
@@ -70,9 +70,10 @@ T5 补的是另一半。T2 里卡住的是 `CLOSED_LIMIT` —— 那是个写死
 而不是一个碰巧够用的常量。**
 
 > 两处计数口径容易读错，记在这里：`nodes` 是「入口一次 + 每答案一次」，所以
-> T2 里 200 个答案对应 `nodes=201`，不是越界；`CLOSED_LIMIT` 卡的是答案数，
-> `node_budget` 卡的是 `nodes`，两者不能互相校验。对照表见
-> [MEASURED.md](MEASURED.md) B1。
+> T2 里 201 个答案对应 `nodes=202`，不是越界；`CLOSED_LIMIT` 卡的是答案数，
+> `node_budget` 卡的是 `nodes`，两者不能互相校验。探针多取的那 1 条是为了让
+> 「数据恰好 200 条」能判 `NO`（`demo_closed_boundary.py`），对照表见
+> [MEASURED.md](MEASURED.md) B1 / B3。
 
 ## 接真实数据时撞到的两个障碍
 
