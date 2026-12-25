@@ -57,7 +57,7 @@ CHAIN_R = ("r(X) :- 链(X, Y), r2(Y).",
            "r2(X) :- 链(X, Y), r2(Y).",
            "r(X) :- 短(X).")
 CHAIN_C = {("r", 1): 0}
-DEEP_ENOUGH = 100       # 实测 D* 在 80 出头，100 留余量
+DEEP_ENOUGH = 100       # D*=71（=2×35 跳+1，见 docs/MEASURED.md A2），100 留余量
 
 # ====================================================================
 # A 组：预算 soundness —— 没跑完就不许下结论
@@ -141,7 +141,8 @@ for d in range(1, 140):
 if D_star is None:
     check(False, "找不到能穷尽的深度（<140）")
 else:
-    print("   D* = %d（40 层链每层吃 2 个 depth，所以是 80 出头，不是 40）" % D_star)
+    print("   D* = %d（= 2×35 跳 + 1；链共 40 边，但查询从 n05 起只剩 35 跳）"
+          % D_star)
 
     bad = []
     for d in range(1, D_star):

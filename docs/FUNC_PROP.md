@@ -39,6 +39,9 @@ SELECT ?s ?o ?d WHERE {
 | `capital` | 300 | 445 | 230（77%） | 70（23%） |
 
 `birthPlace` 的多值分布：1 值×245、2 值×112、3 值×34、4 值×7、5 值×2。
+
+> 本节数字已登记在 [MEASURED.md](MEASURED.md) C1 / C2。这两处必须同步改 ——
+> 数字漂移就是从「这里改了那里没改」开始的。
 典型形态是「国家 + 城市」两个值同时挂着（`6arelyhuman` → `United_States` + `Dallas`）。
 
 **这张表本身就是结论的一半**：拿 `owl:FunctionalProperty` 直接开 `unique`，
