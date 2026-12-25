@@ -39,6 +39,7 @@ SCRIPTS = [
     "demo_negate.py",
     "demo_closed.py",
     "demo_soundness.py",     # 预算 soundness 与诊断区分度：性质，不是覆盖率
+    "demo_budget_hard.py",   # 引擎级预算：软刹车焊成硬熔断 + 零侵入
     "demo_layers.py",
     "demo_fill.py",
     "demo_undefined.py",

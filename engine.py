@@ -236,7 +236,8 @@ class UndefinedPredicate(Exception):
 
 class Engine:
     def __init__(self, facts, rules, max_depth=64, unique=None, strict_pred=False,
-                 closed=None, sorts=None, sig=None, use_index=True):
+                 closed=None, sorts=None, sig=None, use_index=True,
+                 default_node_budget=None):
         self.facts = facts          # {(谓词, 元数): [参数元组...]}
         self.rules = rules          # [(head, [body...])]
         self.max_depth = max_depth
@@ -288,6 +289,17 @@ class Engine:
         # 审计刹车。limit 是「拿够 N 个解就停」，node_budget 是「跑够 N 个节点就停」，
         # 两者互不替代：想看穷尽路径就把 limit 放很大，靠这里的预算兜底停机，
         # 否则递归规则在放开 limit 之后会一路往深处钻，撞 max_depth 之前先把时间耗光。
+        #
+        # default_node_budget：引擎级默认预算，query 单次没传 node_budget 时用它。
+        #
+        # 为什么需要引擎级而不是每次调用传：negate 内部要发起三次 query
+        # （验「本来就成立」、单值探针、可穷尽探针），这三处不经过用户，
+        # 用户没有任何地方能逐次传参。于是 default_node_budget 一旦设上，
+        # negate 的三次取证自动都受它管 —— 这是「不让截断从旁门溜进判定」的唯一办法。
+        #
+        # 为什么默认 None：不设时 _stop_at 恒为 None，_solve 里所有新增的
+        # 预算判断第一个条件就不成立。零侵入不是靠「小心点」，是靠短路。
+        self.default_node_budget = default_node_budget
         self._stop_at = None
         self._budget_hit = False    # 这次查询有没有被预算掐断
         self._depth_hit = False     # 这次查询有没有撞深度上限
@@ -487,6 +499,20 @@ class Engine:
                 if _cand is not None:
                     rows = _cand.get(_k0, ())
         for row in rows:
+            # 硬熔断：预算耗尽就不再试剩下的兄弟分支。
+            #
+            # 只在 _solve 入口查预算的话，被挡回去的只是「这一次」：
+            # 父层的 for 会把剩下的兄弟逐个再送进 _solve，每个都在门口被挡回去，
+            # 但每次进门先 nodes += 1 —— 预算 5 实跑 46 就是这么来的。
+            # 高出度节点（真实图谱里「国籍 = 美国」下面挂几十万条边）正是
+            # max_depth 抓不到、入口级软刹车也拦不住的那一类形状：浅，但极宽。
+            #
+            # 用 >= 而不是 >：本层节点已经是最后一个可用名额时，就不许再派生子节点。
+            # 这样子节点总数不会超过预算；入口那句仍然保留 >，因为它的语义是
+            # 「已经超了才拦」，和这里「刚好用满就不许再扩张」是两件事。
+            if self._stop_at is not None and self.nodes >= self._stop_at:
+                self._budget_hit = True
+                break
             self.tries += 1
             s = subst
             for x, y in zip(args, row):
@@ -520,6 +546,12 @@ class Engine:
         # 2) 再试规则
         n_heads = 0
         for head, body in self.rules:
+            # 同一道硬熔断，规则侧也要有。只补事实侧的版本会留一个盲区：
+            # 递归规则（上级链、传递闭包）的宽度来自规则，不来自事实行，
+            # 底下那一层可能只有 1 条事实、却有 N 条规则同时在试。
+            if self._stop_at is not None and self.nodes >= self._stop_at:
+                self._budget_hit = True
+                break
             hp, hargs = head
             if hp != pred or len(hargs) != arity:
                 continue
@@ -678,7 +710,11 @@ class Engine:
         if want_tree:
             root = {"goal": "%s/%d 查询" % (pred, len(args)), "status": "root",
                     "detail": None, "depth": 0, "children": []}
-        self._stop_at = (self.nodes + node_budget) if node_budget else None
+        # 单次传入优先，没传就落到引擎级默认值（default_node_budget）。
+        # 两者都没有 -> _stop_at 为 None -> _solve 里所有预算判断全部短路。
+        # 「默认关、关了就一模一样」靠这句话成立，不靠注释承诺。
+        nb = node_budget if node_budget is not None else self.default_node_budget
+        self._stop_at = (self.nodes + nb) if nb else None
         # 查询变量提前算出来，供按绑定去重用（原来在收集完之后才算）
         var_args = [a for a in goals[0][1] if is_var(a)]
         try:
